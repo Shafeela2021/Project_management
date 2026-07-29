@@ -1,13 +1,37 @@
 import { expect, test } from "@playwright/test";
 
-test("loads the kanban board", async ({ page }) => {
+const signIn = async (page: import("@playwright/test").Page) => {
+  const board = {
+    columns: [
+      { id: "col-backlog", title: "Backlog", cardIds: ["card-1"] },
+      { id: "col-discovery", title: "Discovery", cardIds: [] },
+      { id: "col-progress", title: "In Progress", cardIds: [] },
+      { id: "col-review", title: "Review", cardIds: [] },
+      { id: "col-done", title: "Done", cardIds: [] },
+    ],
+    cards: { "card-1": { id: "card-1", title: "Align roadmap themes", details: "Test card" } },
+  };
+  await page.route("**/api/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/auth/me") return route.fulfill({ status: 401 });
+    if (path === "/api/auth/login") return route.fulfill({ json: { username: "user" } });
+    if (path === "/api/board" && route.request().method() === "GET") return route.fulfill({ json: board });
+    return route.fulfill({ status: 200, json: board });
+  });
   await page.goto("/");
+  await page.getByLabel("Username").fill("user");
+  await page.getByLabel("Password").fill("password");
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
+};
+
+test("loads the kanban board", async ({ page }) => {
+  await signIn(page);
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
 });
 
 test("adds a card to a column", async ({ page }) => {
-  await page.goto("/");
+  await signIn(page);
   const firstColumn = page.locator('[data-testid^="column-"]').first();
   await firstColumn.getByRole("button", { name: /add a card/i }).click();
   await firstColumn.getByPlaceholder("Card title").fill("Playwright card");
@@ -17,7 +41,7 @@ test("adds a card to a column", async ({ page }) => {
 });
 
 test("moves a card between columns", async ({ page }) => {
-  await page.goto("/");
+  await signIn(page);
   const card = page.getByTestId("card-card-1");
   const targetColumn = page.getByTestId("column-col-review");
   const cardBox = await card.boundingBox();

@@ -1,0 +1,56 @@
+{
+  "database": {
+    "name": "project_management_mvp",
+    "description": "SQLite-backed schema for the MVP Kanban application"
+  },
+  "tables": {
+    "users": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
+        "username": "TEXT NOT NULL UNIQUE",
+        "password_hash": "TEXT NOT NULL",
+        "created_at": "TEXT NOT NULL"
+      },
+      "purpose": "Stores the hard-coded MVP user account and supports future multi-user expansion"
+    },
+    "boards": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
+        "user_id": "INTEGER NOT NULL REFERENCES users(id)",
+        "name": "TEXT NOT NULL DEFAULT 'Main Board'",
+        "created_at": "TEXT NOT NULL"
+      },
+      "purpose": "Stores a single board per user for the MVP"
+    },
+    "columns": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
+        "board_id": "INTEGER NOT NULL REFERENCES boards(id)",
+        "external_id": "TEXT NOT NULL",
+        "title": "TEXT NOT NULL",
+        "position": "INTEGER NOT NULL"
+      },
+      "purpose": "Stores the board columns and their display order"
+    },
+    "cards": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
+        "board_id": "INTEGER NOT NULL REFERENCES boards(id)",
+        "external_id": "TEXT NOT NULL",
+        "title": "TEXT NOT NULL",
+        "details": "TEXT NOT NULL",
+        "position": "INTEGER NOT NULL",
+        "column_id": "INTEGER NOT NULL REFERENCES columns(id)"
+      },
+      "purpose": "Stores cards and their current column placement"
+    }
+  },
+  "notes": {
+    "storageApproach": "Use SQLite with one row per user, board, column, and card. The frontend board model maps naturally to this schema by storing columns and cards separately and using position values for ordering.",
+    "mvpAssumptions": [
+      "One board per user",
+      "One default user account for the MVP",
+      "No real authentication beyond the existing demo credentials"
+    ]
+  }
+}
