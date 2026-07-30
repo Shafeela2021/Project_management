@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -21,6 +21,14 @@ export const KanbanBoard = () => {
   const [board, setBoard] = useState<BoardData>(initialData);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [saveError, setSaveError] = useState(false);
+  const renameDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (renameDebounceRef.current) clearTimeout(renameDebounceRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const loadBoard = async () => {
@@ -53,15 +61,24 @@ export const KanbanBoard = () => {
 
   const persistBoard = async (nextBoard: BoardData) => {
     try {
-      await fetch(apiUrl("/api/board"), {
+      const response = await fetch(apiUrl("/api/board"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(nextBoard),
       });
+      if (!response.ok) throw new Error("Failed to save board");
+      setSaveError(false);
     } catch {
-      // Ignore persistence errors in the MVP flow.
+      setSaveError(true);
     }
+  };
+
+  const schedulePersist = (nextBoard: BoardData) => {
+    if (renameDebounceRef.current) clearTimeout(renameDebounceRef.current);
+    renameDebounceRef.current = setTimeout(() => {
+      void persistBoard(nextBoard);
+    }, 400);
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -94,7 +111,7 @@ export const KanbanBoard = () => {
           column.id === columnId ? { ...column, title } : column
         ),
       };
-      void persistBoard(nextBoard);
+      schedulePersist(nextBoard);
       return nextBoard;
     });
   };
@@ -152,6 +169,14 @@ export const KanbanBoard = () => {
       <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
 
       <main className="relative mx-auto flex min-h-screen max-w-[1500px] flex-col gap-10 px-6 pb-16 pt-12">
+        {saveError ? (
+          <p
+            role="alert"
+            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+          >
+            Some changes could not be saved. Check your connection and try again.
+          </p>
+        ) : null}
         <header className="flex flex-col gap-6 rounded-[32px] border border-[var(--stroke)] bg-white/80 p-8 shadow-[var(--shadow)] backdrop-blur">
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div>

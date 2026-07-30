@@ -29,7 +29,7 @@ def test_chat_persists_valid_ai_board(monkeypatch) -> None:
         board["cards"]["card-1"]["title"] = "AI updated"
         return {"response": "Updated the card.", "board": board}
 
-    monkeypatch.setattr("backend.app.main.apply_ai_request", fake_ai)
+    monkeypatch.setattr("backend.app.routers.chat.apply_ai_request", fake_ai)
     response = client.post("/api/chat", json={"message": "Rename the first card"})
 
     assert response.status_code == 200

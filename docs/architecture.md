@@ -21,7 +21,7 @@ SQLite database       OpenAI API       Static Next.js export
 | Component | Responsibility | Main location |
 | --- | --- | --- |
 | Next.js / React frontend | Sign-in UI, board display, card and column interactions, drag and drop | `frontend/src/` |
-| FastAPI application | Serves the static frontend, manages sessions, initializes storage, and exposes JSON APIs | `backend/app/main.py` |
+| FastAPI application | Serves the static frontend, manages sessions, initializes storage, and exposes JSON APIs | `backend/app/main.py` (composition root) + `backend/app/routers/` (auth, board, chat, frontend) |
 | AI service | Sends board-aware structured requests to the OpenAI API | `backend/app/ai.py` |
 | SQLite data layer | Creates schema, seeds the default board, loads and replaces board state | `backend/app/database.py` |
 | Docker service | Builds and runs the backend on port 8000 | `Dockerfile`, `docker-compose.yml` |

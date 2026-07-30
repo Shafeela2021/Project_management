@@ -51,12 +51,21 @@ def init_db() -> None:
                 position INTEGER NOT NULL,
                 column_id INTEGER NOT NULL REFERENCES columns(id)
             );
+
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                username TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
             """
         )
 
         connection.execute(
-            "INSERT OR IGNORE INTO users (username, password_hash, created_at) VALUES (?, ?, ?)",
-            ("user", "demo-password", "2026-01-01T00:00:00Z"),
+            """
+            INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)
+            ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash
+            """,
+            ("user", "password", "2026-01-01T00:00:00Z"),
         )
 
         board_row = connection.execute(
@@ -119,6 +128,15 @@ def init_db() -> None:
 
 def seed_default_board() -> None:
     init_db()
+
+
+def verify_credentials(username: str, password: str) -> bool:
+    ensure_db()
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT password_hash FROM users WHERE username = ?", (username,)
+        ).fetchone()
+        return row is not None and row["password_hash"] == password
 
 
 def load_board(user_id):
