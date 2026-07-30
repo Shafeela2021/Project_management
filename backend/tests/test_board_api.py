@@ -2,7 +2,8 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
-from backend.app.database import DB_PATH, init_db
+from backend.app import database
+from backend.app.database import init_db
 from backend.app.main import app
 
 
@@ -46,7 +47,7 @@ def test_put_board_persists_changes() -> None:
 def test_init_db_seeds_empty_board_only() -> None:
     init_db()
 
-    with sqlite3.connect(DB_PATH) as connection:
+    with sqlite3.connect(database.DB_PATH) as connection:
         board_id = connection.execute(
             "SELECT id FROM boards WHERE user_id = (SELECT id FROM users WHERE username = ?)",
             ("user",),
@@ -57,7 +58,7 @@ def test_init_db_seeds_empty_board_only() -> None:
 
     init_db()
 
-    with sqlite3.connect(DB_PATH) as connection:
+    with sqlite3.connect(database.DB_PATH) as connection:
         columns = connection.execute(
             "SELECT external_id FROM columns WHERE board_id = ? ORDER BY position",
             (board_id,),

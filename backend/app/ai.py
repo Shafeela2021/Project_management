@@ -41,7 +41,6 @@ async def apply_ai_request(message: str, board: dict[str, Any]) -> dict[str, Any
     system_prompt = """You are the assistant for a Kanban board. Answer the user's request and, when requested, update the board. Return JSON only with exactly two keys: response (a concise string) and board (the complete board object). The board has columns [{id, title, cardIds}] and cards keyed by ID with {id, title, details}. Preserve IDs unless creating a card, in which case create a unique card- ID. Every card must occur in exactly one column."""
     payload = {
         "model": MODEL,
-        "temperature": 0.2,
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": system_prompt},
